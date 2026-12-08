@@ -471,7 +471,7 @@ body.stage-on,body.sheet-on{overflow:hidden}body.stage-on #toast{bottom:auto;top
 <div class="openrow">
 <label class="filebtn"><input id="f" type="file" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,.pdf"><b>🎼 MIDI or MusicXML</b><span>.mid, .mxl or .musicxml, e.g. from MuseScore</span></label>
 <label class="filebtn"><input id="pdff" type="file" accept=".pdf,application/pdf"><b>📄 Chord sheet PDF</b><span>Text PDFs with chords or tabs, e.g. Ultimate Guitar</span></label>
-<label class="filebtn"><input id="af" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm"><b>🎙 Recording / song mp3</b><span>solo harmonica, your humming or singing, or a full song: the app finds the tune</span></label>
+<label class="filebtn"><input id="af" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm"><b>🎙 Recording / song mp3</b><span>an audio file you own: solo harmonica, your humming or singing, or a full song. The app finds the tune</span></label>
 </div>
 <label class="mini" style="margin-top:10px;display:block">The recording is<select id="amode"><option value="auto" selected>Let the app decide</option><option value="solo">One instrument or voice alone</option><option value="song">A full song (singer with band)</option></select></label>
 <label class="mini" style="margin-top:8px;display:block">From a full song, take<select id="apart"><option value="all" selected>The whole tune (intro and solos too)</option><option value="voice">Just the singing</option></select></label>
@@ -3204,12 +3204,100 @@ if(e.key==='Escape'){e.preventDefault();if(ST.pop)sgPopClose();else if(ST.res)sg
 else if((e.key===' '||e.code==='Space')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(tg)){e.preventDefault();sgGo();}});
 ['inst','pinst','pkey'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('change',function(){setTimeout(function(){if(curView==='home')renderHome();},0);});});
 
+// ---- Free trial and one-time "Full version" unlock (Google Play Billing via the Digital Goods API) ----
+// 3 days free with everything. After that, Beginner and Elementary lessons, Play / Play & wait / Perform
+// on those lessons, Free play and Settings stay free; everything else needs the one-time unlock.
+// PRO_SKU must match the one-time in-app product ID created in Play Console (Monetize > Products > In-app products).
+var PRO_SKU='full_version',TRIAL_DAYS=3,PLAY_BILLING='https://play.google.com/billing';
+var PRO_KEY='harmonica-pro-v1',TRIAL_KEY='harmonica-trial-start-v1';
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+if(!lsGet(TRIAL_KEY))lsSet(TRIAL_KEY,String(Date.now()));
+function trialLeftMs(){var s=+lsGet(TRIAL_KEY)||Date.now();return s+TRIAL_DAYS*864e5-Date.now();}
+function isPro(){return lsGet(PRO_KEY)==='1';}
+function unlocked(){return isPro()||trialLeftMs()>0;}
+var dgs=null;
+function billing(){if(dgs)return Promise.resolve(dgs);
+if(!('getDigitalGoodsService' in window))return Promise.resolve(null);
+return window.getDigitalGoodsService(PLAY_BILLING).then(function(s){dgs=s;return s;}).catch(function(){return null;});}
+// Restore an earlier purchase (new phone, reinstall, cleared data)
+function restore(quiet){return billing().then(function(s){if(!s)return false;
+return s.listPurchases().then(function(list){var own=list.some(function(p){return p.itemId===PRO_SKU;});
+if(own){lsSet(PRO_KEY,'1');refreshLocks();}
+if(!quiet)toast(own?'Full version restored. Thank you!':'No earlier purchase found on this Google account.');return own;});}).catch(function(){if(!quiet)toast('Could not reach Google Play. Check your connection.');return false;});}
+function buy(){billing().then(function(s){
+if(!s){toast('Buying works in the Play Store version of the app.');return;}
+return s.getDetails([PRO_SKU]).then(function(d){
+var pr=new PaymentRequest([{supportedMethods:PLAY_BILLING,data:{sku:PRO_SKU}}],
+{total:{label:'Full version',amount:d[0]?d[0].price:{currency:'INR',value:'0'}}});
+return pr.show().then(function(res){return res.complete('success').then(function(){
+lsSet(PRO_KEY,'1');closePaywall();refreshLocks();toast('Full version unlocked. Thank you!');});});});
+}).catch(function(e){if(e&&e.name==='AbortError')return;toast('The purchase did not go through. You have not been charged.');});}
+// ---- paywall sheet
+var pw=null;
+function closePaywall(){if(pw)pw.hidden=true;}
+function paywall(what){
+if(!pw){pw=document.createElement('div');pw.id='paywall';pw.hidden=true;
+pw.setAttribute('role','dialog');pw.setAttribute('aria-modal','true');
+pw.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+pw.innerHTML='<div style="background:#f7f4ee;color:#222;max-width:420px;width:100%;border-radius:18px;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3);font:inherit">'+
+'<h2 style="margin:0 0 6px;color:#b4561f">Unlock the full version</h2>'+
+'<p id="pwwhat" style="margin:0 0 10px"></p>'+
+'<ul style="margin:0 0 14px;padding-left:20px;line-height:1.6"><li>All 5 lesson levels (Intermediate, Advanced, Master)</li><li>Songs: tabs from MIDI, MusicXML, chord sheets and your own recordings</li><li>Save, print and download tabs; note fixing</li><li>Focus mode, replay and full reports</li><li>Bend practice and tanpura drone</li></ul>'+
+'<p style="margin:0 0 14px">One payment, yours forever. No subscription.</p>'+
+'<button type="button" id="pwbuy" class="big" style="width:100%">Unlock full version<span id="pwprice"></span></button>'+
+'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="pwres" class="ghost" style="flex:1">Restore purchase</button><button type="button" id="pwx" class="ghost" style="flex:1">Not now</button></div></div>';
+document.body.appendChild(pw);
+pw.addEventListener('click',function(e){if(e.target===pw)closePaywall();});
+document.getElementById('pwx').onclick=closePaywall;
+document.getElementById('pwbuy').onclick=buy;
+document.getElementById('pwres').onclick=function(){restore(false).then(function(ok){if(ok)closePaywall();});};}
+document.getElementById('pwwhat').textContent=(what?what+' is part of the full version. ':'')+(trialLeftMs()>0?'Unlock now and keep everything after your free trial.':'Your 3-day free trial has ended.');
+pw.hidden=false;
+billing().then(function(s){if(!s)return;return s.getDetails([PRO_SKU]).then(function(d){
+if(d[0]&&d[0].price){var p=d[0].price,t;try{t=new Intl.NumberFormat(undefined,{style:'currency',currency:p.currency}).format(+p.value);}catch(e){t=p.currency+' '+p.value;}
+document.getElementById('pwprice').textContent=' · '+t;}});}).catch(function(){});}
+// ---- what is locked after the trial
+var LOCKED={f:'Importing songs',pdff:'Importing songs',af:'Tabs from recordings',pgo:'Making tabs from chord sheets',bgo:'Making tabs from chord bars',
+fo:'Focus mode',fo2:'Focus mode',rp:'Replay',fdx:'The full report',sv:'Saving songs',dl:'Downloading tabs',pr:'Printing tabs',cp:'Copying tabs',
+mk:'Matching the key to a recording',mkf:'Matching the key to a recording',sg:'Key suggestions',btgo:'Bend practice',btref:'Bend practice',
+tpgo:'The tanpura drone',rgtp:'The tanpura drone',sgtp:'The tanpura drone',tpps:null,
+'ed-dn':'Note fixing','ed-up':'Note fixing','ed-o2':'Note fixing','ed-o1':'Note fixing','ed-l':'Note fixing','ed-r':'Note fixing','ed-add':'Note fixing','ed-del':'Note fixing'};
+function freeLesson(){var p=parts&&parts[0];return !!(p&&p.ex&&p.ex[1]<=2&&parts.length===1);}
+document.addEventListener('click',function(e){if(unlocked())return;
+var t=e.target&&e.target.closest?e.target.closest('[id]'):null;if(!t)return;
+var id=t.id,what=LOCKED[id];
+if(what===undefined&&/^(pl|pw|pf|fpl|fpw|fpf|tostage|sggo)$/.test(id)&&!freeLesson())what='Playing songs';
+if(!what)return;
+e.preventDefault();e.stopImmediatePropagation();paywall(what);},true);
+var _loadEx=loadEx;
+loadEx=function(ex,mode){if(!unlocked()&&ex&&ex[1]>2){paywall(LV[ex[1]-1]+' lessons');return;}return _loadEx(ex,mode);};
+var _renderProg=renderProg;
+renderProg=function(){_renderProg();if(unlocked())return;
+document.querySelectorAll('#ltabs .ltab').forEach(function(b,i){if(i>=2&&b.textContent.indexOf('🔒')<0)b.textContent='🔒 '+b.textContent;});};
+function refreshLocks(){try{renderProg();}catch(e){}try{if(curView==='home')renderHome();}catch(e){}}
+// trial reminder once a day in the last day, and a gentle note after it ends
+(function(){var left=trialLeftMs();if(isPro())return;
+var d=new Date().toDateString();if(lsGet('harmonica-trial-note')===d)return;lsSet('harmonica-trial-note',d);
+if(left>0&&left<864e5)setTimeout(function(){toast('Your free trial ends in less than a day. Unlock the full version any time in Settings.');},1500);
+else if(left<=0)setTimeout(function(){toast('Free trial ended. Beginner and Elementary lessons and Free play stay free.');},1500);})();
+// Settings row: status + unlock / restore
+(function(){var ver=document.getElementById('ver');if(!ver)return;var box=document.createElement('div');box.style.marginTop='12px';
+var p=document.createElement('p');p.id='prostat';box.appendChild(p);
+var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Unlock full version';b.onclick=function(){paywall('');};
+var r=document.createElement('button');r.type='button';r.className='ghost';r.textContent='Restore purchase';r.style.marginLeft='8px';r.onclick=function(){restore(false).then(upd);};
+box.appendChild(b);box.appendChild(r);ver.parentNode.insertBefore(box,ver);
+function upd(){var l=trialLeftMs();p.textContent=isPro()?'Full version: unlocked. Thank you!':l>0?'Free trial: '+Math.ceil(l/36e5)+' hours left. Everything is open.':'Free version. Unlock the full version for all lessons and songs.';
+b.hidden=r.hidden=isPro();}
+upd();setInterval(upd,6e4);})();
+restore(true);
+
 renderHome();
 })();
 </script>
 <script>
 (function(){
-var APP_VERSION='4.1';
+var APP_VERSION='4.2';
 document.getElementById('vnum').textContent=APP_VERSION;
 var upd=document.getElementById('upd'),vst=document.getElementById('vst');
 function hardUpdate(){
