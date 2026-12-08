@@ -14,17 +14,17 @@ Analogy: the website on GitHub Pages is the shop's kitchen. The Play Store app i
 3. **Build the Android wrapper** on your laptop (needs Node.js and JDK 17):
    ```
    npm i -g @bubblewrap/cli
-   bubblewrap init --manifest https://subhra-neel.github.io/harmonica/manifest.webmanifest
+   bubblewrap init --manifest https://harmonica-store.vercel.app/manifest.webmanifest
    ```
    - Package name e.g. `io.github.subhraneel.harmonica`.
    - When asked, enable **Play Billing** (adds the `PlayBilling` feature to twa-manifest.json).
    - Then `bubblewrap build` produces `app-release-bundle.aab`. Back up the keystore and passwords.
-4. **Digital Asset Links** (removes the browser address bar): `bubblewrap fingerprint` or copy the SHA-256 from Play Console > Setup > App signing, and publish `/.well-known/assetlinks.json`. GitHub Pages project sites cannot serve `/.well-known` at the domain root, so either use a `subhra-neel.github.io` user-site repo for that file or a custom domain.
-5. **Store listing**: privacy policy URL `https://subhra-neel.github.io/harmonica/privacy.html`; Data safety: no data collected; microphone used on device only.
+4. **Digital Asset Links** (removes the browser address bar): `bubblewrap fingerprint` or copy the SHA-256 from Play Console > Setup > App signing, put it into `store-assetlinks.json` (replace the placeholder), then push. It is published at `https://harmonica-store.vercel.app/.well-known/assetlinks.json`.
+5. **Store listing**: privacy policy URL `https://harmonica-store.vercel.app/privacy.html`; Data safety: no data collected; microphone used on device only.
 6. **Closed test**: 12+ testers for 14 days (new personal accounts). Add testers as license testers (Setup > License testing) so they can try the purchase without being charged.
 7. Promote to Production.
 
 ## Notes
 - Purchases must be acknowledged within 3 days or Google refunds them. Test this in the closed test; if refunds appear, add server-side acknowledgement with the Google Play Developer API.
 - Trial start and unlock are stored on the device. "Restore purchase" (Settings) re-checks Google Play after a reinstall.
-- Two copies: edit only `_personal/` (your private copy, everything open, deployed on Vercel behind Vercel sign-in). The repo root is the public Play Store copy, rebuilt from it by make-store.sh or the GitHub Action. GitHub Pages does not publish `_personal/`.
+- Two copies: edit only `_personal/` (your private copy, behind Vercel sign-in). `store/` is the public Play Store copy on Vercel, rebuilt from it by make-store.sh or the GitHub Action.
