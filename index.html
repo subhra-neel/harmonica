@@ -3208,6 +3208,9 @@ else if((e.key===' '||e.code==='Space')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(tg
 // 3 days free with everything. After that, Beginner and Elementary lessons, Play / Play & wait / Perform
 // on those lessons, Free play and Settings stay free; everything else needs the one-time unlock.
 // PRO_SKU must match the one-time in-app product ID created in Play Console (Monetize > Products > In-app products).
+// STORE_BUILD is false in the personal copy (everything open, no trial, no paywall).
+// make-store.sh sets it to true in store/index.html, the copy the Play Store app opens.
+var STORE_BUILD=false;
 var PRO_SKU='full_version',TRIAL_DAYS=3,PLAY_BILLING='https://play.google.com/billing';
 var PRO_KEY='harmonica-pro-v1',TRIAL_KEY='harmonica-trial-start-v1';
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -3215,7 +3218,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 if(!lsGet(TRIAL_KEY))lsSet(TRIAL_KEY,String(Date.now()));
 function trialLeftMs(){var s=+lsGet(TRIAL_KEY)||Date.now();return s+TRIAL_DAYS*864e5-Date.now();}
 function isPro(){return lsGet(PRO_KEY)==='1';}
-function unlocked(){return isPro()||trialLeftMs()>0;}
+function unlocked(){return !STORE_BUILD||isPro()||trialLeftMs()>0;}
 var dgs=null;
 function billing(){if(dgs)return Promise.resolve(dgs);
 if(!('getDigitalGoodsService' in window))return Promise.resolve(null);
@@ -3277,12 +3280,12 @@ renderProg=function(){_renderProg();if(unlocked())return;
 document.querySelectorAll('#ltabs .ltab').forEach(function(b,i){if(i>=2&&b.textContent.indexOf('🔒')<0)b.textContent='🔒 '+b.textContent;});};
 function refreshLocks(){try{renderProg();}catch(e){}try{if(curView==='home')renderHome();}catch(e){}}
 // trial reminder once a day in the last day, and a gentle note after it ends
-(function(){var left=trialLeftMs();if(isPro())return;
+(function(){var left=trialLeftMs();if(!STORE_BUILD||isPro())return;
 var d=new Date().toDateString();if(lsGet('harmonica-trial-note')===d)return;lsSet('harmonica-trial-note',d);
 if(left>0&&left<864e5)setTimeout(function(){toast('Your free trial ends in less than a day. Unlock the full version any time in Settings.');},1500);
 else if(left<=0)setTimeout(function(){toast('Free trial ended. Beginner and Elementary lessons and Free play stay free.');},1500);})();
 // Settings row: status + unlock / restore
-(function(){var ver=document.getElementById('ver');if(!ver)return;var box=document.createElement('div');box.style.marginTop='12px';
+(function(){var ver=document.getElementById('ver');if(!ver||!STORE_BUILD)return;var box=document.createElement('div');box.style.marginTop='12px';
 var p=document.createElement('p');p.id='prostat';window.__proUpd=function(){try{upd();}catch(e){}};box.appendChild(p);
 var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Unlock full version';b.onclick=function(){paywall('');};
 var r=document.createElement('button');r.type='button';r.className='ghost';r.textContent='Restore purchase';r.style.marginLeft='8px';r.onclick=function(){restore(false).then(upd);};
@@ -3290,23 +3293,14 @@ box.appendChild(b);box.appendChild(r);ver.parentNode.insertBefore(box,ver);
 function upd(){var l=trialLeftMs();p.textContent=isPro()?'Full version: unlocked. Thank you!':l>0?'Free trial: '+Math.ceil(l/36e5)+' hours left. Everything is open.':'Free version. Unlock the full version for all lessons and songs.';
 b.hidden=r.hidden=isPro();}
 upd();setInterval(upd,6e4);})();
-// Owner unlock (for the developer's own devices): tap the version number 7 times in Settings, enter the owner passphrase.
-// Only the SHA-256 hash of the passphrase is stored here.
-var OWNER_HASH='9cb9ae984097395e6a5d6b88598ce5ed60c13c18d0973c46c09d9416760b1f52';
-(function(){var v=document.getElementById('vnum');if(!v||!window.crypto||!crypto.subtle)return;var n=0,t=0;
-v.addEventListener('click',function(){var now=Date.now();n=(now-t<1500)?n+1:1;t=now;if(n<7)return;n=0;
-var p=prompt('Owner passphrase');if(!p)return;
-crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.trim())).then(function(b){
-var hx=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
-if(hx===OWNER_HASH){lsSet(PRO_KEY,'1');refreshLocks();toast('Owner unlock: full version on this device.');if(window.__proUpd)window.__proUpd();}else toast('Wrong passphrase.');});});})();
-restore(true);
+if(STORE_BUILD)restore(true);
 
 renderHome();
 })();
 </script>
 <script>
 (function(){
-var APP_VERSION='4.3';
+var APP_VERSION='4.5';
 document.getElementById('vnum').textContent=APP_VERSION;
 var upd=document.getElementById('upd'),vst=document.getElementById('vst');
 function hardUpdate(){
