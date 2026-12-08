@@ -6,7 +6,7 @@ Analogy: the website on GitHub Pages is the shop's kitchen. The Play Store app i
 - Free to download. 3 days with everything open.
 - After 3 days, free: Beginner and Elementary lessons (Play, Play & wait, Perform), Free play, Settings.
 - Locked behind one in-app purchase (`full_version`): Intermediate/Advanced/Master lessons, song import (MIDI, MusicXML, chord sheets, recordings), save/print/download/copy, note fixing, key matching and suggestion, Focus mode, replay and report, bend practice, tanpura.
-- Code: search `PRO_SKU` in index.html.
+- Code: search `PRO_SKU` in _personal/index.html.
 
 ## Hands-on steps
 1. **Play Console**: create the app as **Free** (not Paid). Add a payments profile (Setup > Payments profile).
@@ -14,7 +14,7 @@ Analogy: the website on GitHub Pages is the shop's kitchen. The Play Store app i
 3. **Build the Android wrapper** on your laptop (needs Node.js and JDK 17):
    ```
    npm i -g @bubblewrap/cli
-   bubblewrap init --manifest https://subhra-neel.github.io/harmonica/store/manifest.webmanifest
+   bubblewrap init --manifest https://subhra-neel.github.io/harmonica/manifest.webmanifest
    ```
    - Package name e.g. `io.github.subhraneel.harmonica`.
    - When asked, enable **Play Billing** (adds the `PlayBilling` feature to twa-manifest.json).
@@ -27,4 +27,4 @@ Analogy: the website on GitHub Pages is the shop's kitchen. The Play Store app i
 ## Notes
 - Purchases must be acknowledged within 3 days or Google refunds them. Test this in the closed test; if refunds appear, add server-side acknowledgement with the Google Play Developer API.
 - Trial start and unlock are stored on the device. "Restore purchase" (Settings) re-checks Google Play after a reinstall.
-- Two copies: the repo root is the personal copy (everything open, no trial, no paywall, no passphrase). store/ is the Play Store copy, built by make-store.sh (or the GitHub Action) with the trial and Full version unlock. Point Bubblewrap at https://subhra-neel.github.io/harmonica/store/manifest.webmanifest and use https://subhra-neel.github.io/harmonica/store/privacy.html as the privacy policy URL.
+- Two copies: edit only `_personal/` (your private copy, everything open, deployed on Vercel behind Vercel sign-in). The repo root is the public Play Store copy, rebuilt from it by make-store.sh or the GitHub Action. GitHub Pages does not publish `_personal/`.

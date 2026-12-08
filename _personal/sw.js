@@ -1,6 +1,6 @@
 // Offline support. To release an update: change VERSION here, APP_VERSION in index.html and "version" in version.json.
 const VERSION = '4.5';
-const CACHE = 'harmonica-store-' + VERSION;
+const CACHE = 'harmonica-tabs-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k.startsWith('harmonica-store') && k !== CACHE).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k.startsWith('harmonica-tabs') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

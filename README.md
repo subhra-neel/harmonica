@@ -24,7 +24,7 @@ A practice app for 10-hole diatonic and 12-hole chromatic harmonicas. It runs en
 - iPad / iPhone (Safari): open the link, Share > Add to Home Screen.
 
 ## Releasing an update
-Change the version number in three places: `APP_VERSION` in index.html, `VERSION` in sw.js and `"version"` in version.json. Upload the changed files. Installed copies show "New version ... is ready" with an Update button.
+Edit files in `_personal/` only. Change the version number in `_personal/index.html` (APP_VERSION), `_personal/sw.js` (VERSION) and `_personal/version.json`, then push. The public store copy in the root is rebuilt automatically.
 
 ### New in 3.5
 - Chord sheets copied from a PDF whose line breaks got lost (chords running into the lyrics) are put back together automatically.

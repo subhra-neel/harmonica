@@ -3210,7 +3210,7 @@ else if((e.key===' '||e.code==='Space')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(tg
 // PRO_SKU must match the one-time in-app product ID created in Play Console (Monetize > Products > In-app products).
 // STORE_BUILD is false in the personal copy (everything open, no trial, no paywall).
 // make-store.sh sets it to true in store/index.html, the copy the Play Store app opens.
-var STORE_BUILD=false;
+var STORE_BUILD=true;
 var PRO_SKU='full_version',TRIAL_DAYS=3,PLAY_BILLING='https://play.google.com/billing';
 var PRO_KEY='harmonica-pro-v1',TRIAL_KEY='harmonica-trial-start-v1';
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
