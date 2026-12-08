@@ -3283,13 +3283,22 @@ if(left>0&&left<864e5)setTimeout(function(){toast('Your free trial ends in less 
 else if(left<=0)setTimeout(function(){toast('Free trial ended. Beginner and Elementary lessons and Free play stay free.');},1500);})();
 // Settings row: status + unlock / restore
 (function(){var ver=document.getElementById('ver');if(!ver)return;var box=document.createElement('div');box.style.marginTop='12px';
-var p=document.createElement('p');p.id='prostat';box.appendChild(p);
+var p=document.createElement('p');p.id='prostat';window.__proUpd=function(){try{upd();}catch(e){}};box.appendChild(p);
 var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Unlock full version';b.onclick=function(){paywall('');};
 var r=document.createElement('button');r.type='button';r.className='ghost';r.textContent='Restore purchase';r.style.marginLeft='8px';r.onclick=function(){restore(false).then(upd);};
 box.appendChild(b);box.appendChild(r);ver.parentNode.insertBefore(box,ver);
 function upd(){var l=trialLeftMs();p.textContent=isPro()?'Full version: unlocked. Thank you!':l>0?'Free trial: '+Math.ceil(l/36e5)+' hours left. Everything is open.':'Free version. Unlock the full version for all lessons and songs.';
 b.hidden=r.hidden=isPro();}
 upd();setInterval(upd,6e4);})();
+// Owner unlock (for the developer's own devices): tap the version number 7 times in Settings, enter the owner passphrase.
+// Only the SHA-256 hash of the passphrase is stored here.
+var OWNER_HASH='9cb9ae984097395e6a5d6b88598ce5ed60c13c18d0973c46c09d9416760b1f52';
+(function(){var v=document.getElementById('vnum');if(!v||!window.crypto||!crypto.subtle)return;var n=0,t=0;
+v.addEventListener('click',function(){var now=Date.now();n=(now-t<1500)?n+1:1;t=now;if(n<7)return;n=0;
+var p=prompt('Owner passphrase');if(!p)return;
+crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.trim())).then(function(b){
+var hx=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+if(hx===OWNER_HASH){lsSet(PRO_KEY,'1');refreshLocks();toast('Owner unlock: full version on this device.');if(window.__proUpd)window.__proUpd();}else toast('Wrong passphrase.');});});})();
 restore(true);
 
 renderHome();
@@ -3297,7 +3306,7 @@ renderHome();
 </script>
 <script>
 (function(){
-var APP_VERSION='4.2';
+var APP_VERSION='4.3';
 document.getElementById('vnum').textContent=APP_VERSION;
 var upd=document.getElementById('upd'),vst=document.getElementById('vst');
 function hardUpdate(){
